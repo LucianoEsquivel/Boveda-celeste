@@ -1,0 +1,61 @@
+"""Configuración centralizada y constantes de la plataforma."""
+
+from pathlib import Path
+
+# Directorios principales del proyecto
+DIRECTORIO_BASE: Path = Path(__file__).resolve().parent.parent
+DIRECTORIO_DATOS: Path = DIRECTORIO_BASE / "data"
+DIRECTORIO_CACHE: Path = DIRECTORIO_DATOS / "cache"
+DIRECTORIO_EXPORTACIONES: Path = DIRECTORIO_BASE / "exports"
+DIRECTORIO_ESTATICOS: Path = DIRECTORIO_BASE / "static"
+
+# Archivos locales de catálogos
+ARCHIVO_CIUDADES: Path = DIRECTORIO_DATOS / "ciudades.json"
+ARCHIVO_CIELO_PROFUNDO: Path = (
+    DIRECTORIO_DATOS / "objetos_cielo_profundo.json"
+)
+ARCHIVO_CONSTELACIONES: Path = DIRECTORIO_DATOS / "constelaciones.json"
+
+# Recursos astronómicos externos (Skyfield / NASA JPL)
+ARCHIVO_EFEMERIDES: str = "de421.bsp"
+
+# Parámetros astronómicos por defecto (Buenos Aires)
+LATITUD_DEFECTO: float = -34.6037
+LONGITUD_DEFECTO: float = -58.3816
+ALTITUD_MINIMA_GRADOS: float = -5.0
+MAGNITUD_MAXIMA_DEFECTO: float = 5.5
+MAGNITUD_MINIMA_PERMITIDA: float = 1.0
+MAGNITUD_MAXIMA_PERMITIDA: float = 6.5
+
+# Cuerpos del sistema solar soportados por las efemérides de421.bsp
+CUERPOS_SOLARES: dict[str, dict[str, str]] = {
+    "sun": {"nombre": "Sol", "tipo": "estrella", "color": "#fff4b8"},
+    "moon": {"nombre": "Luna", "tipo": "satelite", "color": "#e5e7eb"},
+    "mercury": {
+        "nombre": "Mercurio",
+        "tipo": "planeta",
+        "color": "#cbd5e1",
+    },
+    "venus": {"nombre": "Venus", "tipo": "planeta", "color": "#fef08a"},
+    "mars": {"nombre": "Marte", "tipo": "planeta", "color": "#f87171"},
+    "jupiter barycenter": {
+        "nombre": "Júpiter",
+        "tipo": "planeta",
+        "color": "#fed7aa",
+    },
+    "saturn barycenter": {
+        "nombre": "Saturno",
+        "tipo": "planeta",
+        "color": "#fde68a",
+    },
+    "uranus barycenter": {
+        "nombre": "Urano",
+        "tipo": "planeta",
+        "color": "#7dd3fc",
+    },
+    "neptune barycenter": {
+        "nombre": "Neptuno",
+        "tipo": "planeta",
+        "color": "#60a5fa",
+    },
+}
