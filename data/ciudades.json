@@ -1,0 +1,58 @@
+[
+  {
+    "id": "buenos_aires",
+    "nombre": "Buenos Aires",
+    "pais": "Argentina",
+    "latitud": -34.6037,
+    "longitud": -58.3816,
+    "zona_horaria": "UTC-3"
+  },
+  {
+    "id": "ushuaia",
+    "nombre": "Ushuaia",
+    "pais": "Argentina",
+    "latitud": -54.8019,
+    "longitud": -68.3030,
+    "zona_horaria": "UTC-3"
+  },
+  {
+    "id": "mendoza",
+    "nombre": "Mendoza",
+    "pais": "Argentina",
+    "latitud": -32.8895,
+    "longitud": -68.8458,
+    "zona_horaria": "UTC-3"
+  },
+  {
+    "id": "paranal",
+    "nombre": "Observatorio Paranal",
+    "pais": "Chile",
+    "latitud": -24.6272,
+    "longitud": -70.4042,
+    "zona_horaria": "UTC-3"
+  },
+  {
+    "id": "tokio",
+    "nombre": "Tokio",
+    "pais": "Japón",
+    "latitud": 35.6762,
+    "longitud": 139.6503,
+    "zona_horaria": "UTC+9"
+  },
+  {
+    "id": "madrid",
+    "nombre": "Madrid",
+    "pais": "España",
+    "latitud": 40.4168,
+    "longitud": -3.7038,
+    "zona_horaria": "UTC+1"
+  },
+  {
+    "id": "nueva_york",
+    "nombre": "Nueva York",
+    "pais": "Estados Unidos",
+    "latitud": 40.7128,
+    "longitud": -74.0060,
+    "zona_horaria": "UTC-5"
+  }
+]
