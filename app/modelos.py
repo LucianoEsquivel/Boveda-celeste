@@ -5,15 +5,15 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-class ErrorBovedaCeleste(Exception):
+class BovedaCelesteError(Exception):
     """Excepción base para errores controlados de la aplicación."""
 
 
-class ErrorCatalogo(ErrorBovedaCeleste):
+class CatalogoError(BovedaCelesteError):
     """Se lanza cuando falla la carga o lectura de un catálogo."""
 
 
-class ErrorCalculoAstronomico(ErrorBovedaCeleste):
+class CalculoAstronomicoError(BovedaCelesteError):
     """Se lanza ante fallos al calcular posiciones celestes."""
 
 
