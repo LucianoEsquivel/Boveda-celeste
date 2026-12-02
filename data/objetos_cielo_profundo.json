@@ -1,0 +1,112 @@
+[
+  {
+    "codigo": "M42",
+    "nombre": "Nebulosa de Orión",
+    "tipo": "Nebulosa difusa",
+    "constelacion": "Orión",
+    "ra_horas": 5.5881,
+    "dec_grados": -5.3911,
+    "magnitud": 4.0,
+    "distancia_al": 1344,
+    "descripcion": "Región activa de formación estelar visible a simple vista en la espada de Orión."
+  },
+  {
+    "codigo": "M31",
+    "nombre": "Galaxia de Andrómeda",
+    "tipo": "Galaxia espiral",
+    "constelacion": "Andrómeda",
+    "ra_horas": 0.7122,
+    "dec_grados": 41.2689,
+    "magnitud": 3.4,
+    "distancia_al": 2537000,
+    "descripcion": "Galaxia espiral más cercana a la Vía Láctea y el objeto más lejano visible sin telescopio."
+  },
+  {
+    "codigo": "M45",
+    "nombre": "Pléyades",
+    "tipo": "Cúmulo abierto",
+    "constelacion": "Tauro",
+    "ra_horas": 3.7833,
+    "dec_grados": 24.1167,
+    "magnitud": 1.6,
+    "distancia_al": 444,
+    "descripcion": "Cúmulo de estrellas jóvenes azuladas rodeadas de tenues nebulosas de reflexión."
+  },
+  {
+    "codigo": "M41",
+    "nombre": "Cúmulo de Can Mayor",
+    "tipo": "Cúmulo abierto",
+    "constelacion": "Can Mayor",
+    "ra_horas": 6.7667,
+    "dec_grados": -20.7500,
+    "magnitud": 4.5,
+    "distancia_al": 2300,
+    "descripcion": "Cúmulo abierto ubicado unos cuatro grados al sur de Sirio."
+  },
+  {
+    "codigo": "M8",
+    "nombre": "Nebulosa de la Laguna",
+    "tipo": "Nebulosa de emisión",
+    "constelacion": "Sagitario",
+    "ra_horas": 18.0603,
+    "dec_grados": -24.3867,
+    "magnitud": 6.0,
+    "distancia_al": 4100,
+    "descripcion": "Gigantesca nube interestelar de gas ionizado en dirección al centro galáctico."
+  },
+  {
+    "codigo": "M13",
+    "nombre": "Gran Cúmulo de Hércules",
+    "tipo": "Cúmulo globular",
+    "constelacion": "Hércules",
+    "ra_horas": 16.6949,
+    "dec_grados": 36.4614,
+    "magnitud": 5.8,
+    "distancia_al": 22200,
+    "descripcion": "Agrupación esférica de cientos de miles de estrellas antiguas."
+  },
+  {
+    "codigo": "NGC 3372",
+    "nombre": "Nebulosa de Carina",
+    "tipo": "Nebulosa de emisión",
+    "constelacion": "Carina",
+    "ra_horas": 10.7511,
+    "dec_grados": -59.8667,
+    "magnitud": 1.0,
+    "distancia_al": 8500,
+    "descripcion": "Una de las nebulosas más grandes y brillantes del cielo austral, hogar de Eta Carinae."
+  },
+  {
+    "codigo": "NGC 4755",
+    "nombre": "El Joyero",
+    "tipo": "Cúmulo abierto",
+    "constelacion": "Cruz del Sur",
+    "ra_horas": 12.8933,
+    "dec_grados": -60.3667,
+    "magnitud": 4.2,
+    "distancia_al": 6440,
+    "descripcion": "Cúmulo compacto de supergigantes azules y una supergigante roja junto a Mimosa."
+  },
+  {
+    "codigo": "NGC 5139",
+    "nombre": "Omega Centauri",
+    "tipo": "Cúmulo globular",
+    "constelacion": "Centauro",
+    "ra_horas": 13.4464,
+    "dec_grados": -47.4794,
+    "magnitud": 3.7,
+    "distancia_al": 15800,
+    "descripcion": "El cúmulo globular más grande y brillante de la Vía Láctea, con unos 10 millones de estrellas."
+  },
+  {
+    "codigo": "LMC",
+    "nombre": "Gran Nube de Magallanes",
+    "tipo": "Galaxia enana",
+    "constelacion": "Dorado",
+    "ra_horas": 5.3929,
+    "dec_grados": -69.7561,
+    "magnitud": 0.9,
+    "distancia_al": 163000,
+    "descripcion": "Galaxia satélite de la Vía Láctea destacada en el cielo nocturno del hemisferio sur."
+  }
+]
