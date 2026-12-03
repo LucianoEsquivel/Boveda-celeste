@@ -1,11 +1,10 @@
 """Motor de cálculos astronómicos usando Skyfield, NumPy y Pandas."""
 
 import math
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import numpy as np
-import pandas as pd
 from skyfield.api import Star, wgs84
 from skyfield.magnitudelib import planetary_magnitude
 
@@ -16,6 +15,7 @@ from app.config import (
     MAGNITUD_MAXIMA_DEFECTO,
     MAGNITUD_MAXIMA_PERMITIDA,
     MAGNITUD_MINIMA_PERMITIDA,
+    MAGNITUD_SOL,
 )
 from app.modelos import (
     CalculoAstronomicoError,
@@ -26,112 +26,13 @@ from app.modelos import (
     RespuestaCielo,
     SegmentoConstelacion,
 )
-
-ANIO_MINIMO_EFEMERIDES: int = 1900
-ANIO_MAXIMO_EFEMERIDES: int = 2050
-MAGNITUD_SOL: float = -26.74
-
-
-def normalizar_fecha_utc(fecha: datetime) -> datetime:
-    """Convertir una fecha a UTC y validar el rango de efemérides.
-
-    Args:
-        fecha: Fecha y hora solicitada (con o sin zona horaria).
-
-    Returns:
-        Objeto datetime con zona horaria UTC.
-
-    Raises:
-        CalculoAstronomicoError: Si el año queda fuera del rango de421.
-    """
-    if fecha.tzinfo is None:
-        fecha_utc = fecha.replace(tzinfo=timezone.utc)
-    else:
-        fecha_utc = fecha.astimezone(timezone.utc)
-
-    fuera_de_rango = not (
-        ANIO_MINIMO_EFEMERIDES <= fecha_utc.year <= ANIO_MAXIMO_EFEMERIDES
-    )
-    if fuera_de_rango:
-        raise CalculoAstronomicoError(
-            "Las efemérides soportan fechas entre los años "
-            f"{ANIO_MINIMO_EFEMERIDES} y {ANIO_MAXIMO_EFEMERIDES}."
-        )
-    return fecha_utc
-
-
-def color_por_indice_bv(indice_bv: Any) -> str:
-    """Estimar el color hexadecimal de una estrella según su índice B-V.
-
-    Args:
-        indice_bv: Valor numérico del índice de color B-V o NaN/None.
-
-    Returns:
-        Código hexadecimal del color aproximado de la estrella.
-    """
-    if indice_bv is None or pd.isna(indice_bv):
-        return "#e2e8f0"
-
-    bv = float(indice_bv)
-    if bv < 0.0:
-        return "#9bb8ff"
-    if bv < 0.3:
-        return "#cad8ff"
-    if bv < 0.6:
-        return "#f8f7ff"
-    if bv < 0.85:
-        return "#fff4d6"
-    if bv < 1.2:
-        return "#ffd2a1"
-    return "#ffad6b"
-
-
-def formatear_ra(horas: float) -> str:
-    """Formatear la ascensión recta en formato sexagesimal (HHh MMm SSs).
-
-    Args:
-        horas: Ascensión recta expresada en horas decimales (0 a 24).
-
-    Returns:
-        Cadena legible con horas, minutos y segundos.
-    """
-    total_segundos = int(round((horas % 24.0) * 3600))
-    hh = (total_segundos // 3600) % 24
-    mm = (total_segundos % 3600) // 60
-    ss = total_segundos % 60
-    return f"{hh:02d}h {mm:02d}m {ss:02d}s"
-
-
-def formatear_dec(grados: float) -> str:
-    """Formatear la declinación en formato sexagesimal (+DD° MM' SS").
-
-    Args:
-        grados: Declinación expresada en grados decimales (-90 a +90).
-
-    Returns:
-        Cadena legible con signo, grados, minutos y segundos de arco.
-    """
-    signo = "+" if grados >= 0 else "-"
-    total_segundos = int(round(abs(grados) * 3600))
-    dd = total_segundos // 3600
-    mm = (total_segundos % 3600) // 60
-    ss = total_segundos % 60
-    return f"{signo}{dd:02d}° {mm:02d}' {ss:02d}\""
-
-
-def promedio_circular_grados(angulos: list[float]) -> float:
-    """Calcular el ángulo promedio evitando saltos entre 0° y 360°.
-
-    Args:
-        angulos: Lista de ángulos en grados.
-
-    Returns:
-        Ángulo promedio normalizado en el rango [0, 360).
-    """
-    radianes = [math.radians(angulo) for angulo in angulos]
-    seno_medio = sum(math.sin(rad) for rad in radianes) / len(radianes)
-    coseno_medio = sum(math.cos(rad) for rad in radianes) / len(radianes)
-    return math.degrees(math.atan2(seno_medio, coseno_medio)) % 360.0
+from app.utilidades import (
+    color_por_indice_bv,
+    formatear_dec,
+    formatear_ra,
+    normalizar_fecha_utc,
+    promedio_circular_grados,
+)
 
 
 def _calcular_magnitud_cuerpo(clave: str, aparente: Any) -> float | None:
@@ -188,6 +89,34 @@ class MotorAstronomico:
         self._estrella_constelacion = _mapear_estrellas_constelacion(
             repositorio
         )
+
+    def _validar_parametros(
+        self, latitud: float, longitud: float, magnitud_maxima: float
+    ) -> None:
+        """Validar rangos de coordenadas geográficas y magnitud límite.
+
+        Args:
+            latitud: Latitud geográfica en grados (-90 a 90).
+            longitud: Longitud geográfica en grados (-180 a 180).
+            magnitud_maxima: Magnitud límite de estrellas a incluir.
+
+        Raises:
+            CalculoAstronomicoError: Si algún parámetro está fuera de rango.
+        """
+        if not (-90.0 <= latitud <= 90.0 and -180.0 <= longitud <= 180.0):
+            raise CalculoAstronomicoError(
+                "Las coordenadas geográficas están fuera de rango válido."
+            )
+        fuera_de_rango = not (
+            MAGNITUD_MINIMA_PERMITIDA
+            <= magnitud_maxima
+            <= MAGNITUD_MAXIMA_PERMITIDA
+        )
+        if fuera_de_rango:
+            raise CalculoAstronomicoError(
+                "La magnitud máxima debe estar entre "
+                f"{MAGNITUD_MINIMA_PERMITIDA} y {MAGNITUD_MAXIMA_PERMITIDA}."
+            )
 
     def _crear_observador(self, latitud: float, longitud: float) -> Any:
         """Crear un observador topocéntrico sobre la superficie terrestre.
@@ -438,20 +367,7 @@ class MotorAstronomico:
             CalculoAstronomicoError: Si los parámetros son inválidos o
                 falla el cálculo astronómico.
         """
-        if not (-90.0 <= latitud <= 90.0 and -180.0 <= longitud <= 180.0):
-            raise CalculoAstronomicoError(
-                "Las coordenadas geográficas están fuera de rango válido."
-            )
-        if not (
-            MAGNITUD_MINIMA_PERMITIDA
-            <= magnitud_maxima
-            <= MAGNITUD_MAXIMA_PERMITIDA
-        ):
-            raise CalculoAstronomicoError(
-                "La magnitud máxima debe estar entre "
-                f"{MAGNITUD_MINIMA_PERMITIDA} y {MAGNITUD_MAXIMA_PERMITIDA}."
-            )
-
+        self._validar_parametros(latitud, longitud, magnitud_maxima)
         fecha_utc = normalizar_fecha_utc(fecha)
         try:
             tiempo = self.repositorio.escala_tiempo.from_datetime(fecha_utc)
