@@ -254,8 +254,8 @@ class MotorAstronomico:
 
         for item in self.repositorio.cielo_profundo:
             astro = Star(
-                ra_hours=float(item["ra_horas"]),
-                dec_degrees=float(item["dec_grados"]),
+                ra_hours=item.ra_horas,
+                dec_degrees=item.dec_grados,
             )
             aparente = observador.at(tiempo).observe(astro).apparent()
             altitud, azimut, _ = aparente.altaz()
@@ -266,17 +266,17 @@ class MotorAstronomico:
 
             objetos.append(
                 ObjetoCieloProfundo(
-                    codigo=item["codigo"],
-                    nombre=item["nombre"],
-                    tipo=item["tipo"],
-                    constelacion=item["constelacion"],
-                    magnitud=float(item["magnitud"]),
-                    distancia_al=float(item["distancia_al"]),
-                    descripcion=item["descripcion"],
+                    codigo=item.codigo,
+                    nombre=item.nombre,
+                    tipo=item.tipo,
+                    constelacion=item.constelacion,
+                    magnitud=item.magnitud,
+                    distancia_al=item.distancia_al,
+                    descripcion=item.descripcion,
                     altitud=round(alt_deg, 3),
                     azimut=round(float(azimut.degrees), 3),
-                    ascension_recta=formatear_ra(float(item["ra_horas"])),
-                    declinacion=formatear_dec(float(item["dec_grados"])),
+                    ascension_recta=formatear_ra(item.ra_horas),
+                    declinacion=formatear_dec(item.dec_grados),
                 )
             )
         return objetos

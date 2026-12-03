@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+
 class ObjetoCatalogo(BaseModel):
     """Objeto de cielo profundo tal como figura en el catálogo local."""
 
