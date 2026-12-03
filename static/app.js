@@ -143,15 +143,15 @@ function colorCieloSegunSol(cielo) {
   const altSol = sol ? sol.altitud : -20;
 
   if (altSol >= 6) {
-    return { cenit: "#164e8c", horizonte: "#4c89c9", esDia: true };
+    return { cenit: "#1c3f63", horizonte: "#4c7296", esDia: true };
   }
   if (altSol >= -4) {
-    return { cenit: "#0f2347", horizonte: "#6b4965", esDia: false };
+    return { cenit: "#111b30", horizonte: "#543b42", esDia: false };
   }
   if (altSol >= -14) {
-    return { cenit: "#081229", horizonte: "#1a2b4c", esDia: false };
+    return { cenit: "#090d17", horizonte: "#171d29", esDia: false };
   }
-  return { cenit: "#030712", horizonte: "#0c172e", esDia: false };
+  return { cenit: "#06070a", horizonte: "#101218", esDia: false };
 }
 
 /* ---------- Comunicación con la API FastAPI ---------- */
@@ -270,11 +270,11 @@ function dibujarCirculoAltitud(altDeg, base, cx, cy, escala, estilo, anchoLinea)
 }
 
 function dibujarGrillaYHorizonte(base, cx, cy, escala) {
-  dibujarCirculoAltitud(0, base, cx, cy, escala, "rgba(56, 189, 248, 0.45)", 1.5);
+  dibujarCirculoAltitud(0, base, cx, cy, escala, "rgba(201, 162, 82, 0.52)", 1.2);
 
   if (estado.capas.grilla) {
-    dibujarCirculoAltitud(30, base, cx, cy, escala, "rgba(148, 163, 184, 0.14)", 1);
-    dibujarCirculoAltitud(60, base, cx, cy, escala, "rgba(148, 163, 184, 0.14)", 1);
+    dibujarCirculoAltitud(30, base, cx, cy, escala, "rgba(234, 229, 218, 0.10)", 0.8);
+    dibujarCirculoAltitud(60, base, cx, cy, escala, "rgba(234, 229, 218, 0.10)", 0.8);
 
     for (let az = 0; az < 360; az += 45) {
       ctx.beginPath();
@@ -292,19 +292,20 @@ function dibujarGrillaYHorizonte(base, cx, cy, escala) {
           ctx.lineTo(p.x, p.y);
         }
       }
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.11)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(234, 229, 218, 0.08)";
+      ctx.lineWidth = 0.8;
       ctx.stroke();
     }
   }
 
-  ctx.font = "700 12px 'Segoe UI', sans-serif";
+  ctx.font = "600 11px 'IBM Plex Mono', monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   CARDINALES.forEach((punto) => {
-    const p = proyectarAltAz(-2.2, punto.az, base, cx, cy, escala);
+    const p = proyectarAltAz(-2.4, punto.az, base, cx, cy, escala);
     if (!p) return;
-    ctx.fillStyle = punto.etiqueta.length === 1 ? "#38bdf8" : "rgba(148, 163, 184, 0.75)";
+    ctx.fillStyle =
+      punto.etiqueta.length === 1 ? "#c9a252" : "rgba(234, 229, 218, 0.48)";
     ctx.fillText(punto.etiqueta, p.x, p.y);
   });
 }
@@ -312,10 +313,10 @@ function dibujarGrillaYHorizonte(base, cx, cy, escala) {
 function dibujarConstelaciones(base, cx, cy, escala) {
   if (!estado.capas.constelaciones && !estado.capas.nombresConst) return;
 
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 0.85;
   estado.cielo.constelaciones.forEach((constelacion) => {
     if (estado.capas.constelaciones) {
-      ctx.strokeStyle = "rgba(125, 211, 252, 0.28)";
+      ctx.strokeStyle = "rgba(234, 229, 218, 0.20)";
       ctx.beginPath();
       constelacion.segmentos.forEach((seg) => {
         const p1 = proyectarAltAz(seg.alt_inicio, seg.az_inicio, base, cx, cy, escala);
@@ -338,8 +339,8 @@ function dibujarConstelaciones(base, cx, cy, escala) {
         escala
       );
       if (centro) {
-        ctx.font = "500 11px 'Segoe UI', sans-serif";
-        ctx.fillStyle = "rgba(148, 163, 184, 0.72)";
+        ctx.font = "italic 12px 'Newsreader', Georgia, serif";
+        ctx.fillStyle = "rgba(201, 162, 82, 0.62)";
         ctx.textAlign = "center";
         ctx.fillText(constelacion.nombre, centro.x, centro.y);
       }
@@ -348,7 +349,7 @@ function dibujarConstelaciones(base, cx, cy, escala) {
 }
 
 function dibujarEstrellas(base, cx, cy, escala, ancho, alto) {
-  const factorZoom = Math.min(1.6, 0.85 + estado.camara.zoom * 0.2);
+  const factorZoom = Math.min(1.5, 0.82 + estado.camara.zoom * 0.18);
 
   estado.cielo.estrellas.forEach((estrella) => {
     if (estrella.altitud < 0) return;
@@ -357,16 +358,19 @@ function dibujarEstrellas(base, cx, cy, escala, ancho, alto) {
       return;
     }
 
-    const radio = Math.max(0.75, (4.3 - estrella.magnitud * 0.58) * factorZoom);
+    const radio = Math.max(0.7, (3.4 - estrella.magnitud * 0.48) * factorZoom);
 
-    if (estrella.magnitud <= 1.8) {
-      const brillo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radio * 3.2);
+    if (estrella.magnitud <= 1.5) {
+      const brillo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radio * 2.2);
       brillo.addColorStop(0, estrella.color);
       brillo.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.save();
+      ctx.globalAlpha = 0.55;
       ctx.fillStyle = brillo;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, radio * 3.2, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, radio * 2.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     ctx.fillStyle = estrella.color;
@@ -374,9 +378,9 @@ function dibujarEstrellas(base, cx, cy, escala, ancho, alto) {
     ctx.arc(p.x, p.y, radio, 0, Math.PI * 2);
     ctx.fill();
 
-    if (estrella.nombre && (estrella.magnitud <= 1.6 || estado.camara.zoom >= 2.0)) {
-      ctx.font = "500 11px 'Segoe UI', sans-serif";
-      ctx.fillStyle = "rgba(226, 232, 240, 0.86)";
+    if (estrella.nombre && (estrella.magnitud <= 1.4 || estado.camara.zoom >= 2.0)) {
+      ctx.font = "400 10.5px 'IBM Plex Sans', sans-serif";
+      ctx.fillStyle = "rgba(234, 229, 218, 0.84)";
       ctx.textAlign = "left";
       ctx.fillText(estrella.nombre, p.x + radio + 5, p.y + 3);
     }
@@ -406,18 +410,18 @@ function dibujarCieloProfundo(base, cx, cy, escala, ancho, alto) {
     }
 
     ctx.save();
-    ctx.strokeStyle = "#2dd4bf";
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([3, 2]);
+    ctx.strokeStyle = "rgba(134, 189, 172, 0.85)";
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([2, 2]);
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    ctx.font = "600 11px 'Segoe UI', sans-serif";
-    ctx.fillStyle = "#5eead4";
+    ctx.font = "500 10px 'IBM Plex Mono', monospace";
+    ctx.fillStyle = "#86bdac";
     ctx.textAlign = "left";
-    ctx.fillText(obj.codigo, p.x + 10, p.y + 4);
+    ctx.fillText(obj.codigo, p.x + 9, p.y + 3);
 
     estado.objetosEnPantalla.push({
       x: p.x,
@@ -441,15 +445,18 @@ function dibujarCuerposSolares(base, cx, cy, escala, ancho, alto) {
       return;
     }
 
-    const radio = cuerpo.id === "sun" ? 9 : cuerpo.id === "moon" ? 7.5 : 5.2;
+    const radio = cuerpo.id === "sun" ? 8 : cuerpo.id === "moon" ? 6.5 : 4.4;
 
-    const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radio * 3);
+    const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radio * 2.4);
     halo.addColorStop(0, cuerpo.color);
     halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.save();
+    ctx.globalAlpha = 0.5;
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, radio * 3, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, radio * 2.4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     ctx.fillStyle = cuerpo.color;
     ctx.beginPath();
@@ -457,17 +464,17 @@ function dibujarCuerposSolares(base, cx, cy, escala, ancho, alto) {
     ctx.fill();
 
     if (cuerpo.id === "saturn") {
-      ctx.strokeStyle = "#fde68a";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "#e6cfa0";
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y, radio * 2.1, radio * 0.7, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y, radio * 2.1, radio * 0.65, -0.35, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    ctx.font = "700 12px 'Segoe UI', sans-serif";
-    ctx.fillStyle = "#fef08a";
+    ctx.font = "600 11px 'IBM Plex Mono', monospace";
+    ctx.fillStyle = "#e8d29a";
     ctx.textAlign = "left";
-    ctx.fillText(cuerpo.nombre, p.x + radio + 7, p.y + 4);
+    ctx.fillText(cuerpo.nombre, p.x + radio + 6, p.y + 3);
 
     estado.objetosEnPantalla.push({
       x: p.x,
@@ -487,11 +494,21 @@ function dibujarReticleSeleccion(base, cx, cy, escala) {
   const p = proyectarAltAz(d.altitud, d.azimut, base, cx, cy, escala);
   if (!p) return;
 
+  const r = 13;
+  const tick = 5;
   ctx.save();
-  ctx.strokeStyle = "#38bdf8";
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = "#c9a252";
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+  ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  ctx.moveTo(p.x - r - tick, p.y);
+  ctx.lineTo(p.x - r + 2, p.y);
+  ctx.moveTo(p.x + r - 2, p.y);
+  ctx.lineTo(p.x + r + tick, p.y);
+  ctx.moveTo(p.x, p.y - r - tick);
+  ctx.lineTo(p.x, p.y - r + 2);
+  ctx.moveTo(p.x, p.y + r - 2);
+  ctx.lineTo(p.x, p.y + r + tick);
   ctx.stroke();
   ctx.restore();
 }
