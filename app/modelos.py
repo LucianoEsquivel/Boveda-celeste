@@ -5,6 +5,18 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
+class BovedaCelesteError(Exception):
+    """Excepción base para errores controlados de la aplicación."""
+
+
+class CatalogoError(BovedaCelesteError):
+    """Se lanza cuando falla la carga o lectura de un catálogo."""
+
+
+class CalculoAstronomicoError(BovedaCelesteError):
+    """Se lanza ante fallos al calcular posiciones celestes."""
+
+
 class ObjetoCatalogo(BaseModel):
     """Objeto de cielo profundo tal como figura en el catálogo local."""
 
@@ -17,18 +29,6 @@ class ObjetoCatalogo(BaseModel):
     magnitud: float
     distancia_al: float
     descripcion: str
-
-
-class BovedaCelesteError(Exception):
-    """Excepción base para errores controlados de la aplicación."""
-
-
-class CatalogoError(BovedaCelesteError):
-    """Se lanza cuando falla la carga o lectura de un catálogo."""
-
-
-class CalculoAstronomicoError(BovedaCelesteError):
-    """Se lanza ante fallos al calcular posiciones celestes."""
 
 
 class Ciudad(BaseModel):

@@ -35,7 +35,6 @@ from app.utilidades import (
     promedio_circular_grados,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
