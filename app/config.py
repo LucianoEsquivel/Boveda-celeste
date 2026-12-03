@@ -80,3 +80,24 @@ URLS_CATALOGO_ESTRELLAS: tuple[str, ...] = (
     "https://cdn.jsdelivr.net/gh/ofrohn/d3-celestial@master/"
     "data/stars.6.json",
 )
+
+# Rango temporal de las efemérides de421.bsp y constantes de reporte
+ANIO_MINIMO_EFEMERIDES: int = 1900
+ANIO_MAXIMO_EFEMERIDES: int = 2050
+MAGNITUD_SOL: float = -26.74
+MAGNITUD_MAXIMA_ESTRELLAS_REPORTE: float = 3.0
+
+# Parámetros de descarga HTTP
+TIMEOUT_DESCARGA_SEGUNDOS: int = 20
+USER_AGENT: str = "BovedaCeleste/1.0"
+
+# Tabla de umbrales del índice de color B-V a color hexadecimal
+UMBRALES_COLOR_BV: tuple[tuple[float, str], ...] = (
+    (0.0, "#9bb8ff"),
+    (0.3, "#cad8ff"),
+    (0.6, "#f8f7ff"),
+    (0.85, "#fff4d6"),
+    (1.2, "#ffd2a1"),
+)
+COLOR_BV_MAS_ROJO: str = "#ffad6b"
+COLOR_SIN_BV: str = "#e2e8f0"
