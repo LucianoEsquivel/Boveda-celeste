@@ -2,18 +2,15 @@
 venv/
 .venv/
 
-venv/
+# Caché de Python y herramientas
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
-data/cache/
-exports/
 
 # Datos descargados y exportaciones locales
 data/cache/
-exports/*.csv
-exports/*.json
+exports/
 
 # Editor y sistema
 .vscode/
