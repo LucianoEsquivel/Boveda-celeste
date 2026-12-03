@@ -1,5 +1,6 @@
 """Motor de cálculos astronómicos usando Skyfield, NumPy y Pandas."""
 
+import logging
 import math
 from datetime import datetime
 from typing import Any

@@ -1,6 +1,7 @@
 """Carga, caché y validación de catálogos astronómicos y archivos locales."""
 
 import json
+import logging
 import re
 import urllib.request
 from pathlib import Path
@@ -19,39 +20,17 @@ from app.config import (
     ARCHIVO_HIPPARCOS_CACHE,
     DIRECTORIO_CACHE,
     MAGNITUD_MAXIMA_PERMITIDA,
+    TIMEOUT_DESCARGA_SEGUNDOS,
     URL_CONSTELACIONES,
     URL_NOMBRES_ESTRELLAS,
     URLS_CATALOGO_ESTRELLAS,
+    USER_AGENT,
 )
 from app.modelos import CatalogoError, Ciudad, ObjetoCatalogo
 
+logger = logging.getLogger(__name__)
 PATRON_NOMBRE_ESTRELLA = re.compile(r'^\s*(\d+)\s*\|\s*_\("([^"]+)"\)')
-
 ModeloT = TypeVar("ModeloT", bound=BaseModel)
-
-
-def _cargar_lista_validada(
-    ruta: Path, modelo: type[ModeloT]
-) -> list[ModeloT]:
-    """Leer un JSON de registros y validar cada ítem con Pydantic.
-
-    Args:
-        ruta: Ruta al archivo JSON que contiene una lista de objetos.
-        modelo: Clase Pydantic usada para validar cada elemento.
-
-    Returns:
-        Lista de instancias validadas del modelo indicado.
-
-    Raises:
-        CatalogoError: Si los datos no cumplen el esquema del modelo.
-    """
-    datos = leer_json(ruta)
-    try:
-        return [modelo(**item) for item in datos]
-    except (TypeError, ValidationError) as error:
-        raise CatalogoError(
-            f"Formato inválido en {ruta.name}: {error}"
-        ) from error
 
 
 def leer_json(ruta: Path) -> Any:
@@ -79,6 +58,30 @@ def leer_json(ruta: Path) -> Any:
         ) from error
 
 
+def _cargar_lista_validada(
+    ruta: Path, modelo: type[ModeloT]
+) -> list[ModeloT]:
+    """Leer un JSON de registros y validar cada ítem con Pydantic.
+
+    Args:
+        ruta: Ruta al archivo JSON que contiene una lista de objetos.
+        modelo: Clase Pydantic usada para validar cada elemento.
+
+    Returns:
+        Lista de instancias validadas del modelo indicado.
+
+    Raises:
+        CatalogoError: Si los datos no cumplen el esquema del modelo.
+    """
+    datos = leer_json(ruta)
+    try:
+        return [modelo(**item) for item in datos]
+    except (TypeError, ValidationError) as error:
+        raise CatalogoError(
+            f"Formato inválido en {ruta.name}: {error}"
+        ) from error
+
+
 def cargar_ciudades() -> list[Ciudad]:
     """Cargar y validar la lista de ciudades predefinidas.
 
@@ -90,6 +93,7 @@ def cargar_ciudades() -> list[Ciudad]:
     """
     return _cargar_lista_validada(ARCHIVO_CIUDADES, Ciudad)
 
+
 def cargar_cielo_profundo() -> list[ObjetoCatalogo]:
     """Cargar y validar el catálogo local de objetos de cielo profundo.
 
@@ -100,6 +104,7 @@ def cargar_cielo_profundo() -> list[ObjetoCatalogo]:
         CatalogoError: Si los datos del archivo no cumplen el esquema.
     """
     return _cargar_lista_validada(ARCHIVO_CIELO_PROFUNDO, ObjetoCatalogo)
+
 
 def cargar_nombres_constelaciones() -> dict[str, str]:
     """Cargar el mapeo de códigos IAU de constelaciones a español.
@@ -186,16 +191,19 @@ def descargar_catalogo_hipparcos(ruta_destino: Path) -> pd.DataFrame:
     for url in URLS_CATALOGO_ESTRELLAS:
         solicitud = urllib.request.Request(
             url,
-            headers={"User-Agent": "BovedaCeleste/1.0"},
+            headers={"User-Agent": USER_AGENT},
         )
         try:
-            with urllib.request.urlopen(solicitud, timeout=20) as resp:
+            with urllib.request.urlopen(
+                solicitud, timeout=TIMEOUT_DESCARGA_SEGUNDOS
+            ) as resp:
                 datos = json.loads(resp.read().decode("utf-8"))
             tabla = parsear_geojson_estrellas(datos)
             if not tabla.empty:
                 tabla.to_csv(ruta_destino, index=False)
                 return tabla
-        except Exception as error:
+        except (OSError, ValueError) as error:
+            logger.warning("Falló el espejo %s: %s", url, error)
             ultimo_error = error
 
     raise CatalogoError(
@@ -224,7 +232,7 @@ def cargar_estrellas_hipparcos() -> pd.DataFrame:
     else:
         try:
             tabla = pd.read_csv(ARCHIVO_HIPPARCOS_CACHE)
-        except Exception as error:
+        except (OSError, ValueError) as error:
             raise CatalogoError(
                 f"Error al leer la caché de Hipparcos: {error}"
             ) from error
@@ -259,7 +267,7 @@ def cargar_lineas_constelaciones(
     try:
         with cargador.open(URL_CONSTELACIONES) as archivo:
             return stellarium.parse_constellations(archivo)
-    except Exception as error:
+    except (OSError, ValueError) as error:
         raise CatalogoError(
             f"No se pudieron cargar las constelaciones: {error}"
         ) from error
@@ -268,8 +276,8 @@ def cargar_lineas_constelaciones(
 def cargar_nombres_estrellas(cargador: Loader) -> dict[int, str]:
     """Cargar nombres propios de estrellas desde el archivo de Stellarium.
 
-    Si la descarga falla, devuelve un diccionario vacío para no impedir
-    el funcionamiento principal del simulador.
+    Si la descarga falla, registra una advertencia y devuelve un
+    diccionario vacío para no impedir el funcionamiento del simulador.
 
     Args:
         cargador: Instancia de Skyfield Loader apuntando a la caché.
@@ -286,7 +294,10 @@ def cargar_nombres_estrellas(cargador: Loader) -> dict[int, str]:
                 if coincidencia:
                     hip_id = int(coincidencia.group(1))
                     nombres.setdefault(hip_id, coincidencia.group(2))
-    except Exception:
+    except OSError as error:
+        logger.warning(
+            "No se pudieron cargar los nombres de estrellas: %s", error
+        )
         return {}
     return nombres
 
@@ -317,7 +328,7 @@ class RepositorioCatalogos:
         """
         try:
             self.efemerides = self.cargador(ARCHIVO_EFEMERIDES)
-        except Exception as error:
+        except (OSError, ValueError) as error:
             raise CatalogoError(
                 f"No se pudieron cargar las efemérides: {error}"
             ) from error
