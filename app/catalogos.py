@@ -4,10 +4,10 @@ import json
 import re
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import pandas as pd
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from skyfield.api import Loader
 from skyfield.data import stellarium
 
@@ -23,9 +23,35 @@ from app.config import (
     URL_NOMBRES_ESTRELLAS,
     URLS_CATALOGO_ESTRELLAS,
 )
-from app.modelos import CatalogoError, Ciudad
+from app.modelos import CatalogoError, Ciudad, ObjetoCatalogo
 
 PATRON_NOMBRE_ESTRELLA = re.compile(r'^\s*(\d+)\s*\|\s*_\("([^"]+)"\)')
+
+ModeloT = TypeVar("ModeloT", bound=BaseModel)
+
+
+def _cargar_lista_validada(
+    ruta: Path, modelo: type[ModeloT]
+) -> list[ModeloT]:
+    """Leer un JSON de registros y validar cada ítem con Pydantic.
+
+    Args:
+        ruta: Ruta al archivo JSON que contiene una lista de objetos.
+        modelo: Clase Pydantic usada para validar cada elemento.
+
+    Returns:
+        Lista de instancias validadas del modelo indicado.
+
+    Raises:
+        CatalogoError: Si los datos no cumplen el esquema del modelo.
+    """
+    datos = leer_json(ruta)
+    try:
+        return [modelo(**item) for item in datos]
+    except (TypeError, ValidationError) as error:
+        raise CatalogoError(
+            f"Formato inválido en {ruta.name}: {error}"
+        ) from error
 
 
 def leer_json(ruta: Path) -> Any:
@@ -62,23 +88,18 @@ def cargar_ciudades() -> list[Ciudad]:
     Raises:
         CatalogoError: Si los datos del archivo no cumplen el esquema.
     """
-    datos = leer_json(ARCHIVO_CIUDADES)
-    try:
-        return [Ciudad(**item) for item in datos]
-    except (TypeError, ValidationError) as error:
-        raise CatalogoError(
-            f"Formato inválido en {ARCHIVO_CIUDADES.name}: {error}"
-        ) from error
+    return _cargar_lista_validada(ARCHIVO_CIUDADES, Ciudad)
 
-
-def cargar_cielo_profundo() -> list[dict[str, Any]]:
-    """Cargar el catálogo local de nebulosas, galaxias y cúmulos.
+def cargar_cielo_profundo() -> list[ObjetoCatalogo]:
+    """Cargar y validar el catálogo local de objetos de cielo profundo.
 
     Returns:
-        Lista de diccionarios con datos de objetos de cielo profundo.
-    """
-    return leer_json(ARCHIVO_CIELO_PROFUNDO)
+        Lista de objetos ObjetoCatalogo validados con Pydantic.
 
+    Raises:
+        CatalogoError: Si los datos del archivo no cumplen el esquema.
+    """
+    return _cargar_lista_validada(ARCHIVO_CIELO_PROFUNDO, ObjetoCatalogo)
 
 def cargar_nombres_constelaciones() -> dict[str, str]:
     """Cargar el mapeo de códigos IAU de constelaciones a español.
@@ -281,7 +302,7 @@ class RepositorioCatalogos:
         self.efemerides: Any = None
         self.estrellas_df: pd.DataFrame = pd.DataFrame()
         self.ciudades: list[Ciudad] = []
-        self.cielo_profundo: list[dict[str, Any]] = []
+        self.cielo_profundo: list[ObjetoCatalogo] = []
         self.lineas_constelaciones: list[
             tuple[str, list[tuple[int, int]]]
         ] = []

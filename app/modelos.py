@@ -4,6 +4,18 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+class ObjetoCatalogo(BaseModel):
+    """Objeto de cielo profundo tal como figura en el catálogo local."""
+
+    codigo: str
+    nombre: str
+    tipo: str
+    constelacion: str
+    ra_horas: float = Field(ge=0.0, lt=24.0)
+    dec_grados: float = Field(ge=-90.0, le=90.0)
+    magnitud: float
+    distancia_al: float
+    descripcion: str
 
 class BovedaCelesteError(Exception):
     """Excepción base para errores controlados de la aplicación."""
