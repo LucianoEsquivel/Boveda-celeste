@@ -59,3 +59,11 @@ CUERPOS_SOLARES: dict[str, dict[str, str]] = {
         "color": "#60a5fa",
     },
 }
+
+# Catálogos de constelaciones y nombres estelares (Stellarium)
+URL_STELLARIUM_BASE: str = (
+    "https://raw.githubusercontent.com/Stellarium/stellarium/"
+    "v0.21.3/skycultures/western"
+)
+URL_CONSTELACIONES: str = f"{URL_STELLARIUM_BASE}/constellationship.fab"
+URL_NOMBRES_ESTRELLAS: str = f"{URL_STELLARIUM_BASE}/star_names.fab"
