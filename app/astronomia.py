@@ -1,11 +1,11 @@
 """Motor de cálculos astronómicos usando Skyfield, NumPy y Pandas."""
 
-import logging
 import math
 from datetime import datetime
 from typing import Any
 
 import numpy as np
+from fastapi import logger
 from skyfield.api import Star, wgs84
 from skyfield.magnitudelib import planetary_magnitude
 
@@ -48,12 +48,17 @@ def _calcular_magnitud_cuerpo(clave: str, aparente: Any) -> float | None:
     """
     if clave == "sun":
         return MAGNITUD_SOL
+    if clave == "moon":
+        return None
     try:
         valor = float(planetary_magnitude(aparente))
         if math.isnan(valor):
             return None
         return round(valor, 2)
-    except Exception:
+    except (ValueError, KeyError, TypeError) as error:
+        logger.warning(
+            "No se pudo calcular la magnitud de '%s': %s", clave, error
+        )
         return None
 
 
@@ -383,6 +388,7 @@ class MotorAstronomico:
         except CalculoAstronomicoError:
             raise
         except Exception as error:
+            logger.exception("Error inesperado al calcular la bóveda celeste")
             raise CalculoAstronomicoError(
                 f"Error al calcular la bóveda celeste: {error}"
             ) from error

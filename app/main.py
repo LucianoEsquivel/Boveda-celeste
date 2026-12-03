@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from uvicorn import logging
 
 from app.astronomia import MotorAstronomico
 from app.catalogos import RepositorioCatalogos
@@ -25,6 +26,11 @@ from app.modelos import (
     CalculoAstronomicoError,
     Ciudad,
     RespuestaCielo,
+)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 
 
