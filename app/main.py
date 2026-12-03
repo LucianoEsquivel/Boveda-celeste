@@ -155,8 +155,7 @@ def _calcular_cielo(
 app = FastAPI(
     title="Bóveda Celeste API",
     description=(
-        "Simulador astronómico interactivo con Skyfield, "
-        "Pandas y NumPy."
+        "Simulador astronómico interactivo con Skyfield, Pandas y NumPy."
     ),
     version="1.0.0",
     lifespan=ciclo_de_vida,

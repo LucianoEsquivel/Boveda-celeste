@@ -11,9 +11,7 @@ DIRECTORIO_ESTATICOS: Path = DIRECTORIO_BASE / "static"
 
 # Archivos locales de catálogos
 ARCHIVO_CIUDADES: Path = DIRECTORIO_DATOS / "ciudades.json"
-ARCHIVO_CIELO_PROFUNDO: Path = (
-    DIRECTORIO_DATOS / "objetos_cielo_profundo.json"
-)
+ARCHIVO_CIELO_PROFUNDO: Path = DIRECTORIO_DATOS / "objetos_cielo_profundo.json"
 ARCHIVO_CONSTELACIONES: Path = DIRECTORIO_DATOS / "constelaciones.json"
 
 # Recursos astronómicos externos (Skyfield / NASA JPL)
@@ -69,16 +67,13 @@ URL_CONSTELACIONES: str = f"{URL_STELLARIUM_BASE}/constellationship.fab"
 URL_NOMBRES_ESTRELLAS: str = f"{URL_STELLARIUM_BASE}/star_names.fab"
 
 # Caché local y espejos GitHub/CDN del catálogo estelar Hipparcos
-ARCHIVO_HIPPARCOS_CACHE: Path = (
-    DIRECTORIO_CACHE / "hipparcos_visible.csv"
-)
+ARCHIVO_HIPPARCOS_CACHE: Path = DIRECTORIO_CACHE / "hipparcos_visible.csv"
 URLS_CATALOGO_ESTRELLAS: tuple[str, ...] = (
     "https://raw.githubusercontent.com/ofrohn/d3-celestial/"
     "master/data/stars.8.json",
     "https://raw.githubusercontent.com/ofrohn/d3-celestial/"
     "master/data/stars.6.json",
-    "https://cdn.jsdelivr.net/gh/ofrohn/d3-celestial@master/"
-    "data/stars.6.json",
+    "https://cdn.jsdelivr.net/gh/ofrohn/d3-celestial@master/data/stars.6.json",
 )
 
 # Rango temporal de las efemérides de421.bsp y constantes de reporte

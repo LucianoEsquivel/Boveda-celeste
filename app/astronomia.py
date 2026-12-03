@@ -35,7 +35,9 @@ from app.utilidades import (
     promedio_circular_grados,
 )
 
+
 logger = logging.getLogger(__name__)
+
 
 def _calcular_magnitud_cuerpo(clave: str, aparente: Any) -> float | None:
     """Obtener la magnitud aparente de un cuerpo del sistema solar.

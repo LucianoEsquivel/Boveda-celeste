@@ -102,8 +102,8 @@ uvicorn app.main:app --reload
 > **Nota sobre la primera ejecución:** al iniciar por primera vez, el sistema descarga automáticamente las efemérides `de421.bsp`, el catálogo estelar visible y las constelaciones de Stellarium dentro de `data/cache/`. Las ejecuciones posteriores cargan directamente desde disco local.
 
 Una vez iniciado el servidor:
-- **Interfaz web:** `[http://127.0.0.1:8000](http://127.0.0.1:8000)`
-- **Documentación interactiva (Swagger UI):** `[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)`
+- **Interfaz web:** [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- **Documentación interactiva (Swagger UI):** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
 ---
 

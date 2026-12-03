@@ -58,9 +58,7 @@ def leer_json(ruta: Path) -> Any:
         ) from error
 
 
-def _cargar_lista_validada(
-    ruta: Path, modelo: type[ModeloT]
-) -> list[ModeloT]:
+def _cargar_lista_validada(ruta: Path, modelo: type[ModeloT]) -> list[ModeloT]:
     """Leer un JSON de registros y validar cada ítem con Pydantic.
 
     Args:

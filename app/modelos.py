@@ -18,6 +18,7 @@ class ObjetoCatalogo(BaseModel):
     distancia_al: float
     descripcion: str
 
+
 class BovedaCelesteError(Exception):
     """Excepción base para errores controlados de la aplicación."""
 
