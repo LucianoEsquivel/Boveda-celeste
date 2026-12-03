@@ -2,10 +2,13 @@
 venv/
 .venv/
 
-# Caché de Python
+venv/
 __pycache__/
-*.py[cod]
+*.pyc
+.pytest_cache/
 .ruff_cache/
+data/cache/
+exports/
 
 # Datos descargados y exportaciones locales
 data/cache/

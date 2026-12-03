@@ -27,10 +27,13 @@ boveda-celeste/
 │   ├── __init__.py          # Inicialización del paquete principal
 │   ├── config.py            # Constantes, rutas, URLs y parámetros por defecto
 │   ├── modelos.py           # Esquemas Pydantic y excepciones propias
+│   ├── utilidades.py        # Funciones puras de formato, color B-V y ángulos
 │   ├── catalogos.py         # Lectura JSON, descarga y caché local de catálogos
 │   ├── astronomia.py        # Motor de cálculos vectorizados (Skyfield, NumPy, Pandas)
 │   ├── exportador.py        # Escritura de reportes de observación en CSV y JSON
 │   └── main.py              # API REST en FastAPI y servidor de archivos estáticos
+├── tests/
+│   └── test_utilidades.py   # Pruebas unitarias con pytest
 ├── data/
 │   ├── ciudades.json                # Ciudades predefinidas con coordenadas y UTC
 │   ├── constelaciones.json          # Mapeo de códigos IAU a nombres en español
@@ -42,7 +45,8 @@ boveda-celeste/
 │   └── app.js               # Proyección estereográfica y renderizado en Canvas
 ├── exports/                 # Reportes CSV/JSON generados (ignorado en Git)
 ├── pyproject.toml           # Configuración de calidad de código (Ruff / PEP 8 / PEP 257)
-├── requirements.txt         # Dependencias externas del entorno virtual
+├── requirements.txt         # Dependencias de ejecución
+├── requirements-dev.txt     # Dependencias de desarrollo (Ruff y pytest)
 └── README.md                # Documentación del proyecto
 ```
 
