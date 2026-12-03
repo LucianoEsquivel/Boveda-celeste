@@ -4,8 +4,30 @@ import csv
 import json
 from pathlib import Path
 
-from app.config import DIRECTORIO_EXPORTACIONES
-from app.modelos import BovedaCelesteError, RespuestaCielo
+from app.config import (
+    DIRECTORIO_EXPORTACIONES,
+    MAGNITUD_MAXIMA_ESTRELLAS_REPORTE,
+)
+from app.modelos import (
+    BovedaCelesteError,
+    CuerpoSolar,
+    Estrella,
+    ObjetoCieloProfundo,
+    RespuestaCielo,
+)
+
+COLUMNAS_REPORTE: tuple[str, ...] = (
+    "categoria",
+    "nombre",
+    "constelacion",
+    "magnitud",
+    "altitud_deg",
+    "azimut_deg",
+    "ascension_recta",
+    "declinacion",
+)
+
+AstroExportable = CuerpoSolar | ObjetoCieloProfundo | Estrella
 
 
 def _construir_nombre_archivo(cielo: RespuestaCielo, extension: str) -> str:
@@ -22,13 +44,60 @@ def _construir_nombre_archivo(cielo: RespuestaCielo, extension: str) -> str:
     return f"reporte_cielo_{marca}_utc.{extension}"
 
 
+def _preparar_ruta(cielo: RespuestaCielo, extension: str) -> Path:
+    """Asegurar el directorio de exportación y construir la ruta destino.
+
+    Args:
+        cielo: Estado calculado de la bóveda celeste.
+        extension: Extensión del archivo sin punto ('csv' o 'json').
+
+    Returns:
+        Ruta completa donde se guardará el archivo generado.
+    """
+    DIRECTORIO_EXPORTACIONES.mkdir(parents=True, exist_ok=True)
+    return DIRECTORIO_EXPORTACIONES / _construir_nombre_archivo(
+        cielo, extension
+    )
+
+
+def _crear_fila(
+    categoria: str,
+    nombre: str,
+    constelacion: str,
+    magnitud: float | str,
+    astro: AstroExportable,
+) -> dict[str, object]:
+    """Construir una fila tabular homogénea a partir de cualquier astro.
+
+    Args:
+        categoria: Tipo o categoría astronómica del objeto.
+        nombre: Nombre o código identificatorio del astro.
+        constelacion: Nombre de la constelación o '-' si no aplica.
+        magnitud: Magnitud aparente o cadena vacía si no está disponible.
+        astro: Instancia de astro con coordenadas calculadas.
+
+    Returns:
+        Diccionario con las columnas definidas en COLUMNAS_REPORTE.
+    """
+    return {
+        "categoria": categoria,
+        "nombre": nombre,
+        "constelacion": constelacion,
+        "magnitud": magnitud,
+        "altitud_deg": astro.altitud,
+        "azimut_deg": astro.azimut,
+        "ascension_recta": astro.ascension_recta,
+        "declinacion": astro.declinacion,
+    }
+
+
 def _construir_filas_reporte(
     cielo: RespuestaCielo,
 ) -> list[dict[str, object]]:
     """Aplanar los astros visibles en registros homogéneos para CSV.
 
     Incluye cuerpos del sistema solar visibles, objetos de cielo
-    profundo y estrellas con nombre propio o magnitud <= 3.0.
+    profundo y estrellas con nombre propio o magnitud destacada.
 
     Args:
         cielo: Estado calculado de la bóveda celeste.
@@ -41,49 +110,46 @@ def _construir_filas_reporte(
     for cuerpo in cielo.cuerpos_solares:
         if not cuerpo.visible:
             continue
-        magnitud = "" if cuerpo.magnitud is None else cuerpo.magnitud
+        magnitud: float | str = (
+            "" if cuerpo.magnitud is None else cuerpo.magnitud
+        )
         filas.append(
-            {
-                "categoria": cuerpo.tipo.capitalize(),
-                "nombre": cuerpo.nombre,
-                "constelacion": "-",
-                "magnitud": magnitud,
-                "altitud_deg": cuerpo.altitud,
-                "azimut_deg": cuerpo.azimut,
-                "ascension_recta": cuerpo.ascension_recta,
-                "declinacion": cuerpo.declinacion,
-            }
+            _crear_fila(
+                cuerpo.tipo.capitalize(),
+                cuerpo.nombre,
+                "-",
+                magnitud,
+                cuerpo,
+            )
         )
 
     for objeto in cielo.cielo_profundo:
         filas.append(
-            {
-                "categoria": objeto.tipo,
-                "nombre": f"{objeto.codigo} - {objeto.nombre}",
-                "constelacion": objeto.constelacion,
-                "magnitud": objeto.magnitud,
-                "altitud_deg": objeto.altitud,
-                "azimut_deg": objeto.azimut,
-                "ascension_recta": objeto.ascension_recta,
-                "declinacion": objeto.declinacion,
-            }
+            _crear_fila(
+                objeto.tipo,
+                f"{objeto.codigo} - {objeto.nombre}",
+                objeto.constelacion,
+                objeto.magnitud,
+                objeto,
+            )
         )
 
     for estrella in cielo.estrellas:
-        if estrella.nombre is None and estrella.magnitud > 3.0:
+        es_tenue_sin_nombre = (
+            estrella.nombre is None
+            and estrella.magnitud > MAGNITUD_MAXIMA_ESTRELLAS_REPORTE
+        )
+        if es_tenue_sin_nombre:
             continue
         etiqueta = estrella.nombre or f"HIP {estrella.hip_id}"
         filas.append(
-            {
-                "categoria": "Estrella",
-                "nombre": etiqueta,
-                "constelacion": estrella.constelacion or "-",
-                "magnitud": estrella.magnitud,
-                "altitud_deg": estrella.altitud,
-                "azimut_deg": estrella.azimut,
-                "ascension_recta": estrella.ascension_recta,
-                "declinacion": estrella.declinacion,
-            }
+            _crear_fila(
+                "Estrella",
+                etiqueta,
+                estrella.constelacion or "-",
+                estrella.magnitud,
+                estrella,
+            )
         )
 
     return filas
@@ -101,23 +167,12 @@ def exportar_reporte_csv(cielo: RespuestaCielo) -> Path:
     Raises:
         BovedaCelesteError: Si ocurre un error al escribir en disco.
     """
-    DIRECTORIO_EXPORTACIONES.mkdir(parents=True, exist_ok=True)
-    ruta = DIRECTORIO_EXPORTACIONES / _construir_nombre_archivo(cielo, "csv")
     filas = _construir_filas_reporte(cielo)
-    columnas = [
-        "categoria",
-        "nombre",
-        "constelacion",
-        "magnitud",
-        "altitud_deg",
-        "azimut_deg",
-        "ascension_recta",
-        "declinacion",
-    ]
 
     try:
+        ruta = _preparar_ruta(cielo, "csv")
         with ruta.open("w", encoding="utf-8-sig", newline="") as archivo:
-            escritor = csv.DictWriter(archivo, fieldnames=columnas)
+            escritor = csv.DictWriter(archivo, fieldnames=COLUMNAS_REPORTE)
             escritor.writeheader()
             escritor.writerows(filas)
     except OSError as error:
@@ -140,11 +195,10 @@ def exportar_reporte_json(cielo: RespuestaCielo) -> Path:
     Raises:
         BovedaCelesteError: Si ocurre un error al escribir en disco.
     """
-    DIRECTORIO_EXPORTACIONES.mkdir(parents=True, exist_ok=True)
-    ruta = DIRECTORIO_EXPORTACIONES / _construir_nombre_archivo(cielo, "json")
     datos = cielo.model_dump(mode="json")
 
     try:
+        ruta = _preparar_ruta(cielo, "json")
         with ruta.open("w", encoding="utf-8") as archivo:
             json.dump(datos, archivo, ensure_ascii=False, indent=2)
     except OSError as error:
