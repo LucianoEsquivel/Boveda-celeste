@@ -1,14 +1,14 @@
 """Punto de entrada de la API FastAPI y servicio de archivos estáticos."""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from uvicorn import logging
 
 from app.astronomia import MotorAstronomico
 from app.catalogos import RepositorioCatalogos
@@ -33,6 +33,35 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 
+FechaQuery = Annotated[
+    datetime | None,
+    Query(description="Fecha y hora en formato ISO-8601 (UTC por defecto)."),
+]
+LatitudQuery = Annotated[
+    float,
+    Query(
+        ge=-90.0,
+        le=90.0,
+        description="Latitud del observador en grados decimales.",
+    ),
+]
+LongitudQuery = Annotated[
+    float,
+    Query(
+        ge=-180.0,
+        le=180.0,
+        description="Longitud del observador en grados decimales.",
+    ),
+]
+MagnitudQuery = Annotated[
+    float,
+    Query(
+        ge=MAGNITUD_MINIMA_PERMITIDA,
+        le=MAGNITUD_MAXIMA_PERMITIDA,
+        description="Magnitud aparente máxima de estrellas a incluir.",
+    ),
+]
+
 
 class EstadoServidor:
     """Contenedor de dependencias inicializadas durante el arranque."""
@@ -56,6 +85,23 @@ async def ciclo_de_vida(_aplicacion: FastAPI) -> AsyncIterator[None]:
     yield
 
 
+def _obtener_repositorio() -> RepositorioCatalogos:
+    """Devolver el repositorio inicializado o lanzar error 503.
+
+    Returns:
+        Instancia activa de RepositorioCatalogos.
+
+    Raises:
+        HTTPException: Si el servicio todavía no finalizó su arranque.
+    """
+    if estado.repositorio is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Los catálogos todavía no están disponibles.",
+        )
+    return estado.repositorio
+
+
 def _obtener_motor() -> MotorAstronomico:
     """Devolver el motor astronómico inicializado o lanzar error 503.
 
@@ -71,6 +117,39 @@ def _obtener_motor() -> MotorAstronomico:
             detail="El motor astronómico todavía no está disponible.",
         )
     return estado.motor
+
+
+def _calcular_cielo(
+    fecha: datetime | None,
+    lat: float,
+    lon: float,
+    mag_max: float,
+) -> RespuestaCielo:
+    """Calcular el cielo y traducir errores de dominio a HTTP 400.
+
+    Args:
+        fecha: Fecha y hora de observación; si se omite, usa UTC actual.
+        lat: Latitud geográfica en grados.
+        lon: Longitud geográfica en grados.
+        mag_max: Límite superior de magnitud aparente.
+
+    Returns:
+        Objeto RespuestaCielo con todos los astros visibles.
+
+    Raises:
+        HTTPException: Con código 400 si el cálculo falla o es inválido.
+    """
+    motor = _obtener_motor()
+    fecha_objetivo = fecha or datetime.now(timezone.utc)
+    try:
+        return motor.calcular_cielo(
+            fecha=fecha_objetivo,
+            latitud=lat,
+            longitud=lon,
+            magnitud_maxima=mag_max,
+        )
+    except CalculoAstronomicoError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 app = FastAPI(
@@ -128,35 +207,15 @@ def listar_ciudades() -> list[Ciudad]:
     Returns:
         Lista de objetos Ciudad cargados desde el catálogo local.
     """
-    if estado.repositorio is None:
-        return []
-    return estado.repositorio.ciudades
+    return _obtener_repositorio().ciudades
 
 
 @app.get("/api/cielo", response_model=RespuestaCielo)
 def obtener_cielo(
-    fecha: datetime | None = Query(
-        default=None,
-        description="Fecha y hora en formato ISO-8601 (UTC por defecto).",
-    ),
-    lat: float = Query(
-        default=LATITUD_DEFECTO,
-        ge=-90.0,
-        le=90.0,
-        description="Latitud del observador en grados decimales.",
-    ),
-    lon: float = Query(
-        default=LONGITUD_DEFECTO,
-        ge=-180.0,
-        le=180.0,
-        description="Longitud del observador en grados decimales.",
-    ),
-    mag_max: float = Query(
-        default=MAGNITUD_MAXIMA_DEFECTO,
-        ge=MAGNITUD_MINIMA_PERMITIDA,
-        le=MAGNITUD_MAXIMA_PERMITIDA,
-        description="Magnitud aparente máxima de estrellas a incluir.",
-    ),
+    fecha: FechaQuery = None,
+    lat: LatitudQuery = LATITUD_DEFECTO,
+    lon: LongitudQuery = LONGITUD_DEFECTO,
+    mag_max: MagnitudQuery = MAGNITUD_MAXIMA_DEFECTO,
 ) -> RespuestaCielo:
     """Calcular y devolver el estado de la bóveda celeste.
 
@@ -168,40 +227,20 @@ def obtener_cielo(
 
     Returns:
         Objeto RespuestaCielo con todos los astros visibles.
-
-    Raises:
-        HTTPException: Con código 400 si el cálculo falla o es inválido.
     """
-    motor = _obtener_motor()
-    fecha_objetivo = fecha or datetime.now(timezone.utc)
-    try:
-        return motor.calcular_cielo(
-            fecha=fecha_objetivo,
-            latitud=lat,
-            longitud=lon,
-            magnitud_maxima=mag_max,
-        )
-    except CalculoAstronomicoError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
+    return _calcular_cielo(fecha=fecha, lat=lat, lon=lon, mag_max=mag_max)
 
 
 @app.get("/api/exportar")
 def exportar_cielo(
-    formato: Literal["csv", "json"] = Query(
-        default="csv",
-        description="Formato del archivo a exportar ('csv' o 'json').",
-    ),
-    fecha: datetime | None = Query(
-        default=None,
-        description="Fecha y hora en formato ISO-8601 (UTC por defecto).",
-    ),
-    lat: float = Query(default=LATITUD_DEFECTO, ge=-90.0, le=90.0),
-    lon: float = Query(default=LONGITUD_DEFECTO, ge=-180.0, le=180.0),
-    mag_max: float = Query(
-        default=MAGNITUD_MAXIMA_DEFECTO,
-        ge=MAGNITUD_MINIMA_PERMITIDA,
-        le=MAGNITUD_MAXIMA_PERMITIDA,
-    ),
+    formato: Annotated[
+        Literal["csv", "json"],
+        Query(description="Formato a exportar ('csv' o 'json')."),
+    ] = "csv",
+    fecha: FechaQuery = None,
+    lat: LatitudQuery = LATITUD_DEFECTO,
+    lon: LongitudQuery = LONGITUD_DEFECTO,
+    mag_max: MagnitudQuery = MAGNITUD_MAXIMA_DEFECTO,
 ) -> FileResponse:
     """Generar y descargar un reporte de observación en CSV o JSON.
 
@@ -218,7 +257,7 @@ def exportar_cielo(
     Raises:
         HTTPException: Con código 400 o 500 ante errores de cálculo o disco.
     """
-    cielo = obtener_cielo(fecha=fecha, lat=lat, lon=lon, mag_max=mag_max)
+    cielo = _calcular_cielo(fecha=fecha, lat=lat, lon=lon, mag_max=mag_max)
     try:
         if formato == "csv":
             ruta = exportar_reporte_csv(cielo)
