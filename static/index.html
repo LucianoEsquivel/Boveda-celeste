@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bóveda Celeste — Simulador Astronómico</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside id="panel-controles" class="sidebar" aria-label="Controles del simulador">
+        <div class="sidebar-header">
+          <div>
+            <h1>Bóveda Celeste</h1>
+            <p class="subtitle">Simulador astronómico interactivo</p>
+          </div>
+          <button
+            id="btn-cerrar-panel"
+            class="btn-icon mobile-only"
+            type="button"
+            aria-label="Cerrar panel"
+          >
+            ✕
+          </button>
+        </div>
+
+        <section class="control-group">
+          <h2>Ubicación</h2>
+          <label class="field">
+            <span>Ciudad predefinida</span>
+            <select id="select-ciudad"></select>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Latitud (°)</span>
+              <input id="input-lat" type="number" step="0.0001" min="-90" max="90" value="-34.6037" />
+            </label>
+            <label class="field">
+              <span>Longitud (°)</span>
+              <input id="input-lon" type="number" step="0.0001" min="-180" max="180" value="-58.3816" />
+            </label>
+          </div>
+          <button id="btn-aplicar-ubicacion" class="btn btn-secondary" type="button">
+            Aplicar coordenadas
+          </button>
+        </section>
+
+        <section class="control-group">
+          <h2>Fecha y hora (local)</h2>
+          <label class="field">
+            <input id="input-fecha" type="datetime-local" />
+          </label>
+          <div class="time-actions">
+            <button id="btn-menos-hora" class="btn btn-ghost" type="button" title="Retroceder 1 hora">-1h</button>
+            <button id="btn-ahora" class="btn btn-ghost" type="button">Ahora</button>
+            <button id="btn-mas-hora" class="btn btn-ghost" type="button" title="Avanzar 1 hora">+1h</button>
+            <button id="btn-play" class="btn btn-primary" type="button">▶ Simular</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h2>Buscar astro</h2>
+          <label class="field">
+            <input
+              id="input-busqueda"
+              type="search"
+              placeholder="Ej: Sirius, Saturno, Orión, M42..."
+              autocomplete="off"
+            />
+          </label>
+          <ul id="lista-busqueda" class="search-results" hidden></ul>
+        </section>
+
+        <section class="control-group">
+          <h2>Capas y brillo</h2>
+          <label class="field range-field">
+            <div class="range-header">
+              <span>Magnitud límite</span>
+              <strong id="valor-mag">5.5</strong>
+            </div>
+            <input id="input-mag" type="range" min="2.0" max="6.5" step="0.5" value="5.5" />
+          </label>
+
+          <div class="toggles">
+            <label class="toggle">
+              <input id="chk-constelaciones" type="checkbox" checked />
+              <span>Líneas de constelaciones</span>
+            </label>
+            <label class="toggle">
+              <input id="chk-nombres-const" type="checkbox" checked />
+              <span>Nombres de constelaciones</span>
+            </label>
+            <label class="toggle">
+              <input id="chk-planetas" type="checkbox" checked />
+              <span>Planetas, Sol y Luna</span>
+            </label>
+            <label class="toggle">
+              <input id="chk-cielo-profundo" type="checkbox" checked />
+              <span>Cielo profundo (Messier / NGC)</span>
+            </label>
+            <label class="toggle">
+              <input id="chk-grilla" type="checkbox" checked />
+              <span>Grilla horizontal y horizonte</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h2>Exportar observación</h2>
+          <div class="grid-2">
+            <button id="btn-exportar-csv" class="btn btn-secondary" type="button">Descargar CSV</button>
+            <button id="btn-exportar-json" class="btn btn-secondary" type="button">Descargar JSON</button>
+          </div>
+        </section>
+      </aside>
+
+      <main class="stage">
+        <canvas id="canvas-cielo"></canvas>
+
+        <header class="hud-top">
+          <button
+            id="btn-abrir-panel"
+            class="btn btn-hud mobile-only"
+            type="button"
+            aria-label="Abrir controles"
+          >
+            ☰ Controles
+          </button>
+
+          <div class="hud-stats" id="hud-resumen">
+            Cargando bóveda celeste...
+          </div>
+
+          <div class="hud-views">
+            <button class="btn btn-hud" data-view="domo" type="button">Domo</button>
+            <button class="btn btn-hud" data-view="N" type="button">N</button>
+            <button class="btn btn-hud" data-view="E" type="button">E</button>
+            <button class="btn btn-hud" data-view="S" type="button">S</button>
+            <button class="btn btn-hud" data-view="O" type="button">O</button>
+          </div>
+        </header>
+
+        <div id="alerta-error" class="toast-error" hidden></div>
+
+        <section id="tarjeta-inspector" class="inspector-card" hidden>
+          <div class="inspector-header">
+            <div>
+              <span id="insp-categoria" class="badge">Estrella</span>
+              <h3 id="insp-titulo">Sirius</h3>
+            </div>
+            <button id="btn-cerrar-inspector" class="btn-icon" type="button" aria-label="Cerrar ficha">
+              ✕
+            </button>
+          </div>
+          <dl id="insp-datos" class="inspector-grid"></dl>
+          <p id="insp-descripcion" class="inspector-desc" hidden></p>
+        </section>
+
+        <footer class="hud-bottom">
+          <span id="hud-camara">Vista: Domo (Cenit) · Zoom 1.0x</span>
+          <span class="hud-hint">Arrastrá para explorar · Rueda para zoom · Clic en un astro para inspeccionar</span>
+        </footer>
+      </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
