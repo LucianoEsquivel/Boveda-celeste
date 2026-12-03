@@ -1,11 +1,11 @@
 """Motor de cálculos astronómicos usando Skyfield, NumPy y Pandas."""
 
+import logging
 import math
 from datetime import datetime
 from typing import Any
 
 import numpy as np
-from fastapi import logger
 from skyfield.api import Star, wgs84
 from skyfield.magnitudelib import planetary_magnitude
 
@@ -35,6 +35,7 @@ from app.utilidades import (
     promedio_circular_grados,
 )
 
+logger = logging.getLogger(__name__)
 
 def _calcular_magnitud_cuerpo(clave: str, aparente: Any) -> float | None:
     """Obtener la magnitud aparente de un cuerpo del sistema solar.
