@@ -2,23 +2,26 @@
 
 import json
 import re
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from pydantic import ValidationError
 from skyfield.api import Loader
-from skyfield.data import hipparcos, stellarium
+from skyfield.data import stellarium
 
 from app.config import (
     ARCHIVO_CIELO_PROFUNDO,
     ARCHIVO_CIUDADES,
     ARCHIVO_CONSTELACIONES,
     ARCHIVO_EFEMERIDES,
+    ARCHIVO_HIPPARCOS_CACHE,
     DIRECTORIO_CACHE,
     MAGNITUD_MAXIMA_PERMITIDA,
     URL_CONSTELACIONES,
     URL_NOMBRES_ESTRELLAS,
+    URLS_CATALOGO_ESTRELLAS,
 )
 from app.modelos import CatalogoError, Ciudad
 
@@ -86,28 +89,128 @@ def cargar_nombres_constelaciones() -> dict[str, str]:
     return leer_json(ARCHIVO_CONSTELACIONES)
 
 
-def cargar_estrellas_hipparcos(cargador: Loader) -> pd.DataFrame:
-    """Descargar y filtrar el catálogo estelar Hipparcos con Pandas.
-
-    Mantiene únicamente estrellas con coordenadas válidas y magnitud
-    aparente dentro del rango visible para optimizar los cálculos.
+def _convertir_bv(valor: Any) -> float | None:
+    """Convertir el índice de color B-V a flotante si es válido.
 
     Args:
-        cargador: Instancia de Skyfield Loader apuntando a la caché.
+        valor: Dato crudo proveniente del catálogo estelar.
+
+    Returns:
+        Valor numérico del índice B-V o None si está ausente.
+    """
+    if valor in (None, ""):
+        return None
+    try:
+        return float(valor)
+    except (TypeError, ValueError):
+        return None
+
+
+def parsear_geojson_estrellas(datos: dict[str, Any]) -> pd.DataFrame:
+    """Transformar un catálogo GeoJSON de estrellas en DataFrame.
+
+    Extrae identificador Hipparcos, magnitud, índice de color B-V
+    y coordenadas ecuatoriales normalizadas en grados (0 a 360).
+
+    Args:
+        datos: Diccionario deserializado con la colección GeoJSON.
+
+    Returns:
+        DataFrame de Pandas filtrado por la magnitud máxima permitida.
+    """
+    registros: list[dict[str, Any]] = []
+    for elemento in datos.get("features", []):
+        hip_id = elemento.get("id")
+        propiedades = elemento.get("properties") or {}
+        coordenadas = (elemento.get("geometry") or {}).get("coordinates")
+        magnitud = propiedades.get("mag")
+        if hip_id is None or magnitud is None or not coordenadas:
+            continue
+        try:
+            mag_float = float(magnitud)
+            if mag_float > MAGNITUD_MAXIMA_PERMITIDA:
+                continue
+            ra_grados = float(coordenadas[0]) % 360.0
+            dec_grados = float(coordenadas[1])
+            registros.append(
+                {
+                    "hip": int(hip_id),
+                    "magnitude": mag_float,
+                    "ra_degrees": ra_grados,
+                    "dec_degrees": dec_grados,
+                    "bv": _convertir_bv(propiedades.get("bv")),
+                }
+            )
+        except (TypeError, ValueError, IndexError):
+            continue
+    return pd.DataFrame(registros)
+
+
+def descargar_catalogo_hipparcos(ruta_destino: Path) -> pd.DataFrame:
+    """Descargar el catálogo estelar Hipparcos y guardarlo en caché CSV.
+
+    Recorre espejos públicos en GitHub y CDN para evitar depender de un
+    único servidor astronómico externo.
+
+    Args:
+        ruta_destino: Ruta donde se escribirá el archivo CSV en caché.
+
+    Returns:
+        DataFrame con las estrellas visibles descargadas.
+
+    Raises:
+        CatalogoError: Si ningún espejo responde o el formato falla.
+    """
+    ultimo_error: Exception | None = None
+    for url in URLS_CATALOGO_ESTRELLAS:
+        solicitud = urllib.request.Request(
+            url,
+            headers={"User-Agent": "BovedaCeleste/1.0"},
+        )
+        try:
+            with urllib.request.urlopen(solicitud, timeout=20) as resp:
+                datos = json.loads(resp.read().decode("utf-8"))
+            tabla = parsear_geojson_estrellas(datos)
+            if not tabla.empty:
+                tabla.to_csv(ruta_destino, index=False)
+                return tabla
+        except Exception as error:
+            ultimo_error = error
+
+    raise CatalogoError(
+        f"No se pudo descargar el catálogo estelar: {ultimo_error}"
+    ) from ultimo_error
+
+
+def cargar_estrellas_hipparcos() -> pd.DataFrame:
+    """Cargar el catálogo estelar Hipparcos filtrado en un DataFrame.
+
+    Lee la caché local en CSV si ya existe; en caso contrario, descarga
+    el catálogo desde los espejos configurados.
 
     Returns:
         DataFrame de Pandas indexado por identificador Hipparcos (HIP).
 
     Raises:
-        CatalogoError: Si falla la descarga o lectura del catálogo.
+        CatalogoError: Si falla la descarga o la lectura del CSV.
     """
-    try:
-        with cargador.open(hipparcos.URL) as archivo:
-            tabla = hipparcos.load_dataframe(archivo)
-    except Exception as error:
-        raise CatalogoError(
-            f"No se pudo cargar el catálogo Hipparcos: {error}"
-        ) from error
+    sin_cache = (
+        not ARCHIVO_HIPPARCOS_CACHE.exists()
+        or ARCHIVO_HIPPARCOS_CACHE.stat().st_size == 0
+    )
+    if sin_cache:
+        tabla = descargar_catalogo_hipparcos(ARCHIVO_HIPPARCOS_CACHE)
+    else:
+        try:
+            tabla = pd.read_csv(ARCHIVO_HIPPARCOS_CACHE)
+        except Exception as error:
+            raise CatalogoError(
+                f"Error al leer la caché de Hipparcos: {error}"
+            ) from error
+
+    tabla["hip"] = tabla["hip"].astype(int)
+    tabla["ra_hours"] = tabla["ra_degrees"] / 15.0
+    tabla = tabla.drop_duplicates(subset=["hip"]).set_index("hip")
 
     filtro_valido = (
         tabla["magnitude"].notna()
@@ -161,7 +264,7 @@ def cargar_nombres_estrellas(cargador: Loader) -> dict[int, str]:
                 coincidencia = PATRON_NOMBRE_ESTRELLA.match(linea)
                 if coincidencia:
                     hip_id = int(coincidencia.group(1))
-                    nombres[hip_id] = coincidencia.group(2)
+                    nombres.setdefault(hip_id, coincidencia.group(2))
     except Exception:
         return {}
     return nombres
@@ -201,7 +304,7 @@ class RepositorioCatalogos:
         self.ciudades = cargar_ciudades()
         self.cielo_profundo = cargar_cielo_profundo()
         self.nombres_constelaciones = cargar_nombres_constelaciones()
-        self.estrellas_df = cargar_estrellas_hipparcos(self.cargador)
+        self.estrellas_df = cargar_estrellas_hipparcos()
         self.lineas_constelaciones = cargar_lineas_constelaciones(
             self.cargador
         )

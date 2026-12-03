@@ -67,3 +67,16 @@ URL_STELLARIUM_BASE: str = (
 )
 URL_CONSTELACIONES: str = f"{URL_STELLARIUM_BASE}/constellationship.fab"
 URL_NOMBRES_ESTRELLAS: str = f"{URL_STELLARIUM_BASE}/star_names.fab"
+
+# Caché local y espejos GitHub/CDN del catálogo estelar Hipparcos
+ARCHIVO_HIPPARCOS_CACHE: Path = (
+    DIRECTORIO_CACHE / "hipparcos_visible.csv"
+)
+URLS_CATALOGO_ESTRELLAS: tuple[str, ...] = (
+    "https://raw.githubusercontent.com/ofrohn/d3-celestial/"
+    "master/data/stars.8.json",
+    "https://raw.githubusercontent.com/ofrohn/d3-celestial/"
+    "master/data/stars.6.json",
+    "https://cdn.jsdelivr.net/gh/ofrohn/d3-celestial@master/"
+    "data/stars.6.json",
+)
