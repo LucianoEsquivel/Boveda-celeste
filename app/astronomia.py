@@ -49,7 +49,10 @@ def normalizar_fecha_utc(fecha: datetime) -> datetime:
     else:
         fecha_utc = fecha.astimezone(timezone.utc)
 
-    if not (ANIO_MINIMO_EFEMERIDES <= fecha_utc.year <= ANIO_MAXIMO_EFEMERIDES):
+    fuera_de_rango = not (
+        ANIO_MINIMO_EFEMERIDES <= fecha_utc.year <= ANIO_MAXIMO_EFEMERIDES
+    )
+    if fuera_de_rango:
         raise CalculoAstronomicoError(
             "Las efemérides soportan fechas entre los años "
             f"{ANIO_MINIMO_EFEMERIDES} y {ANIO_MAXIMO_EFEMERIDES}."
