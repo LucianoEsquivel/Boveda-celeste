@@ -183,9 +183,12 @@ def descargar_catalogo_hipparcos(ruta_destino: Path) -> pd.DataFrame:
         DataFrame con las estrellas visibles descargadas.
 
     Raises:
-        CatalogoError: Si ningún espejo responde o el formato falla.
+        CatalogoError: Si ningún espejo responde, devuelve datos vacíos
+            o falla la escritura de la caché en disco.
     """
+    tabla: pd.DataFrame | None = None
     ultimo_error: Exception | None = None
+
     for url in URLS_CATALOGO_ESTRELLAS:
         solicitud = urllib.request.Request(
             url,
@@ -196,17 +199,33 @@ def descargar_catalogo_hipparcos(ruta_destino: Path) -> pd.DataFrame:
                 solicitud, timeout=TIMEOUT_DESCARGA_SEGUNDOS
             ) as resp:
                 datos = json.loads(resp.read().decode("utf-8"))
-            tabla = parsear_geojson_estrellas(datos)
-            if not tabla.empty:
-                tabla.to_csv(ruta_destino, index=False)
-                return tabla
+            candidata = parsear_geojson_estrellas(datos)
+            if not candidata.empty:
+                tabla = candidata
+                break
+            logger.warning(
+                "El espejo %s devolvió un catálogo vacío.", url
+            )
+            ultimo_error = CatalogoError(
+                f"El espejo {url} devolvió un catálogo vacío."
+            )
         except (OSError, ValueError) as error:
             logger.warning("Falló el espejo %s: %s", url, error)
             ultimo_error = error
 
-    raise CatalogoError(
-        f"No se pudo descargar el catálogo estelar: {ultimo_error}"
-    ) from ultimo_error
+    if tabla is None:
+        raise CatalogoError(
+            f"No se pudo descargar el catálogo estelar: {ultimo_error}"
+        ) from ultimo_error
+
+    try:
+        tabla.to_csv(ruta_destino, index=False)
+    except OSError as error:
+        raise CatalogoError(
+            f"No se pudo guardar la caché de Hipparcos: {error}"
+        ) from error
+
+    return tabla
 
 
 def cargar_estrellas_hipparcos() -> pd.DataFrame:
